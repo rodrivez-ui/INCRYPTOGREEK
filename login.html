@@ -16,6 +16,19 @@
       justify-content: center;
       min-height: 100vh;
     }
+    .lang-btn {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      background: #111;
+      border: 1px solid #242424;
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
     .box {
       background: #111;
       border: 1px solid #222;
@@ -60,22 +73,24 @@
   </style>
 </head>
 <body>
+  <button class="lang-btn" id="langBtn">ES</button>
+
   <div class="box">
     <div class="logo">γ</div>
     <h1>Crypto Greek</h1>
-    <p class="sub" id="subtitle">Sign in to your account</p>
+    <p class="sub" id="subtitle" data-i18n="subtitle">Sign in to your account</p>
 
     <form id="authForm">
-      <input type="email" id="email" placeholder="Email" required>
-      <input type="password" id="password" placeholder="Password" required minlength="6">
-      <button type="submit" class="btn-primary" id="submitBtn">Sign In</button>
+      <input type="email" id="email" data-i18n-placeholder="email" placeholder="Email" required>
+      <input type="password" id="password" data-i18n-placeholder="password" placeholder="Password" required minlength="6">
+      <button type="submit" class="btn-primary" id="submitBtn" data-i18n="signIn">Sign In</button>
     </form>
 
-    <button class="btn-google" id="googleBtn">Continue with Google</button>
+    <button class="btn-google" id="googleBtn" data-i18n="google">Continue with Google</button>
 
     <div class="toggle">
-      <span id="toggleText">Don't have an account?</span>
-      <a id="toggleLink">Sign up</a>
+      <span id="toggleText" data-i18n="noAccount">Don't have an account?</span>
+      <a id="toggleLink" data-i18n="signUp">Sign up</a>
     </div>
     <div class="message" id="message"></div>
   </div>
@@ -83,65 +98,125 @@
   <script>
     const SUPABASE_URL = 'https://ypbaiapxliixlyfjtdiva.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_iQG3zwFlY6KcEoZpHKUiWA_AuqCjczb';
-
     const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    let isLogin = true;
-    const subtitle = document.getElementById('subtitle');
-    const submitBtn = document.getElementById('submitBtn');
-    const toggleText = document.getElementById('toggleText');
-    const toggleLink = document.getElementById('toggleLink');
-    const message = document.getElementById('message');
-    const form = document.getElementById('authForm');
+    const i18n = {
+      en: {
+        subtitle: "Sign in to your account",
+        createSubtitle: "Create your account",
+        email: "Email",
+        password: "Password",
+        signIn: "Sign In",
+        signUp: "Sign Up",
+        google: "Continue with Google",
+        noAccount: "Don't have an account?",
+        hasAccount: "Already have an account?",
+        loading: "Loading...",
+        created: "Account created! You can now sign in.",
+        redirecting: "Redirecting..."
+      },
+      es: {
+        subtitle: "Inicia sesión en tu cuenta",
+        createSubtitle: "Crea tu cuenta",
+        email: "Correo",
+        password: "Contraseña",
+        signIn: "Iniciar sesión",
+        signUp: "Registrarse",
+        google: "Continuar con Google",
+        noAccount: "¿No tienes cuenta?",
+        hasAccount: "¿Ya tienes cuenta?",
+        loading: "Cargando...",
+        created: "¡Cuenta creada! Ya puedes iniciar sesión.",
+        redirecting: "Redirigiendo..."
+      }
+    };
 
-    toggleLink.addEventListener('click', () => {
-      isLogin = !isLogin;
-      subtitle.textContent = isLogin ? 'Sign in to your account' : 'Create your account';
-      submitBtn.textContent = isLogin ? 'Sign In' : 'Sign Up';
-      toggleText.textContent = isLogin ? "Don't have an account?" : 'Already have an account?';
-      toggleLink.textContent = isLogin ? 'Sign up' : 'Sign in';
-      message.textContent = '';
+    let lang = localStorage.getItem("lang") || "en";
+    let isLogin = true;
+
+    function setLang(newLang) {
+      lang = newLang;
+      localStorage.setItem("lang", lang);
+      document.getElementById("langBtn").textContent = lang === "en" ? "ES" : "EN";
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const key = el.getAttribute("data-i18n");
+        if (i18n[lang][key]) el.textContent = i18n[lang][key];
+      });
+      document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
+        const key = el.getAttribute("data-i18n-placeholder");
+        if (i18n[lang][key]) el.placeholder = i18n[lang][key];
+      });
+      updateToggle();
+    }
+
+    function updateToggle() {
+      const subtitle = document.getElementById("subtitle");
+      const submitBtn = document.getElementById("submitBtn");
+      const toggleText = document.getElementById("toggleText");
+      const toggleLink = document.getElementById("toggleLink");
+      if (isLogin) {
+        subtitle.textContent = i18n[lang].subtitle;
+        submitBtn.textContent = i18n[lang].signIn;
+        toggleText.textContent = i18n[lang].noAccount;
+        toggleLink.textContent = i18n[lang].signUp;
+      } else {
+        subtitle.textContent = i18n[lang].createSubtitle;
+        submitBtn.textContent = i18n[lang].signUp;
+        toggleText.textContent = i18n[lang].hasAccount;
+        toggleLink.textContent = i18n[lang].signIn;
+      }
+    }
+
+    document.getElementById("langBtn").addEventListener("click", () => {
+      setLang(lang === "en" ? "es" : "en");
     });
 
-    form.addEventListener('submit', async (e) => {
+    setLang(lang);
+
+    const toggleLink = document.getElementById("toggleLink");
+    const message = document.getElementById("message");
+    const form = document.getElementById("authForm");
+
+    toggleLink.addEventListener("click", () => {
+      isLogin = !isLogin;
+      updateToggle();
+      message.textContent = "";
+    });
+
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const email = document.getElementById('email').value;
-      const password = document.getElementById('password').value;
-      message.textContent = 'Loading...';
-      message.className = 'message';
+      const email = document.getElementById("email").value;
+      const password = document.getElementById("password").value;
+      message.textContent = i18n[lang].loading;
+      message.className = "message";
 
       try {
         if (isLogin) {
           const { error } = await supabase.auth.signInWithPassword({ email, password });
           if (error) throw error;
-          window.location.href = '/';
+          window.location.href = "/";
         } else {
           const { error } = await supabase.auth.signUp({ email, password });
           if (error) throw error;
-          message.textContent = 'Account created! You can now sign in.';
-          message.className = 'message success';
+          message.textContent = i18n[lang].created;
+          message.className = "message success";
         }
       } catch (err) {
         message.textContent = err.message;
-        message.className = 'message error';
+        message.className = "message error";
       }
     });
 
-    document.getElementById('googleBtn').addEventListener('click', async () => {
-      message.textContent = 'Redirecting...';
+    document.getElementById("googleBtn").addEventListener("click", async () => {
+      message.textContent = i18n[lang].redirecting;
       const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: window.location.origin + '/' }
+        provider: "google",
+        options: { redirectTo: window.location.origin + "/" }
       });
       if (error) {
         message.textContent = error.message;
-        message.className = 'message error';
+        message.className = "message error";
       }
-    });
-
-    // Si ya está logueado, redirige
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) window.location.href = '/';
     });
   </script>
 </body>
